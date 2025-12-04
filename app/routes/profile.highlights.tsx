@@ -1,41 +1,34 @@
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
+import { api } from "~/services/api";
 import { HighlightBubble } from "~/components/HighlightBubble";
-import { z } from "zod";
 
-// Zod schema for highlight validation
-const highlightSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  coverImage: z.string().url(),
-});
+type Highlight = {
+  id: string;
+  title: string;
+  coverImage: string;
+};
 
-const highlightsSchema = z.array(highlightSchema);
-
-// ✅ React Router v7-compatible loader (no `LoaderFunctionArgs`, no `json()`)
 export async function loader() {
-  const res = await fetch("http://localhost:3000/highlights");
-
-  if (!res.ok) {
-    throw new Error("Failed to fetch highlights");
+  try {
+    const response = await api.get("/highlights");
+    return response.data as Highlight[];
+  } catch (error) {
+    console.error("Failed to load highlights", error);
+    return [];
   }
-
-  const data = await res.json();
-  const highlights = highlightsSchema.parse(data);
-
-  return { highlights };
 }
 
-export default function HighlightsRoute() {
-  const { highlights } = useLoaderData() as Awaited<ReturnType<typeof loader>>;
+export default function HighlightsList() {
+  const highlights = useLoaderData() as Highlight[];
 
   return (
-    <div className="flex space-x-4 overflow-x-auto p-4">
+    <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
       {highlights.map((highlight) => (
         <HighlightBubble
           key={highlight.id}
           id={highlight.id}
-          coverImage={highlight.coverImage}
           title={highlight.title}
+          coverImage={highlight.coverImage}
         />
       ))}
     </div>

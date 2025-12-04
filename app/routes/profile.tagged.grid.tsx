@@ -1,24 +1,19 @@
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
+import { api } from "~/services/api";
 import { PostCard } from "~/components/PostCard";
-import { taggedPostSchema } from "~/schemas/post.schema";
-import { z } from "zod";
+import type { TaggedPost } from "~/schemas/tagged.schema";
 
 export async function loader() {
-  const res = await fetch("http://localhost:3000/tagged/grid");
-  const data = await res.json();
-
-  const schema = z.array(taggedPostSchema);
-  const posts = schema.parse(data);
-
-  return { posts };
+  const response = await api.get("/tagged/grid");
+  return response.data as TaggedPost[];
 }
 
-export default function TaggedGridRoute() {
-  const { posts } = useLoaderData() as { posts: z.infer<typeof taggedPostSchema>[] };
+export default function TaggedPostsGrid() {
+  const taggedPosts = useLoaderData() as TaggedPost[];
 
   return (
-    <div className="grid grid-cols-3 gap-2 p-4">
-      {posts.map((post) => (
+    <div className="grid grid-cols-2 gap-4 p-4">
+      {taggedPosts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
     </div>

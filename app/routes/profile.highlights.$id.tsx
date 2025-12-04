@@ -1,52 +1,34 @@
-import { useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { z } from "zod";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { api } from "~/services/api";
 
-// Zod schema for a highlight story
-const storySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  content: z.string(),
-  backgroundImage: z.string().url(),
-});
+type Highlight = {
+  id: string;
+  title: string;
+  content: string;
+};
 
-type Story = z.infer<typeof storySchema>;
+export async function loader({ params }: LoaderFunctionArgs) {
+  const highlightId = params.id;
 
-export default function HighlightDetailRoute() {
-  const { id } = useParams();
-  const [story, setStory] = useState<Story | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  try {
+    const response = await api.get(`/highlights/${highlightId}`);
+    // Optional validation: return highlightSchema.parse(response.data);
+    return response.data as Highlight;
+  } catch (error) {
+    console.error(error);
+    throw new Response("Highlight not found", { status: 404 });
+  }
+}
 
-  useEffect(() => {
-    const fetchStory = async () => {
-      try {
-        const res = await fetch(`http://localhost:3000/highlights/${id}`);
-        const data = await res.json();
-        const parsed = storySchema.parse(data);
-        setStory(parsed);
-      } catch (err: any) {
-        setError("Error fetching story.");
-        console.error(err);
-      }
-    };
-
-    if (id) {
-      fetchStory();
-    }
-  }, [id]);
-
-  if (error) return <p className="text-red-500">{error}</p>;
-  if (!story) return <p className="text-gray-500">Loading...</p>;
+export default function HighlightDetail() {
+  const highlight = useLoaderData() as Highlight;
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center bg-cover bg-center text-white"
-      style={{ backgroundImage: `url(${story.backgroundImage})` }}
-    >
-      <div className="bg-black bg-opacity-60 p-8 rounded-lg max-w-lg text-center">
-        <h1 className="text-3xl font-bold mb-4">{story.title}</h1>
-        <p className="text-lg">{story.content}</p>
-      </div>
+    <div className="p-4">
+      <h1 className="text-xl font-semibold mb-2">{highlight.title}</h1>
+      <p>{highlight.content}</p>
+
+      {/* In future, replace <p> with <HighlightStory highlight={highlight} /> */}
     </div>
   );
 }
